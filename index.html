@@ -41,7 +41,8 @@ body.light {
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.filter-btn { display: none; }
 body { font-family: 'Noto Sans SC', sans-serif; background: var(--bg); color: var(--tx); line-height: 1.7; }
 
 .hdr {
@@ -193,6 +194,57 @@ td { padding: 12px 6px; vertical-align: top; }
   padding: 1px 8px; transition: all 0.15s; white-space: nowrap;
 }
 .orig-link a:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 手机端 */
+@media (max-width: 680px) {
+  .hdr { padding: 28px 16px 20px; }
+  .hdr h1 { font-size: 2rem; }
+  .ctl { padding: 10px 16px; }
+  .search-row { margin-bottom: 0; gap: 8px; }
+  .search-wrap { flex: 1; min-width: 0; width: auto; }
+  .search { font-size: 16px; height: 40px; padding: 0 10px 0 34px; }
+  .filter-btn {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    height: 40px; max-width: 48%; padding: 0 12px; border-radius: 6px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    background: var(--s1); color: var(--accent); border: 1px solid var(--accent2);
+  }
+  .filter-btn #filterLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filter-btn .arr { font-size: 10px; transition: transform 0.15s; }
+  .ctl.open .filter-btn .arr { transform: rotate(180deg); }
+  .filter-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .filters {
+    display: none; position: absolute; left: 0; right: 0; top: 100%;
+    max-height: 65vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: 14px 16px 18px; background: var(--bg);
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border2);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.35);
+  }
+  .ctl.open .filters { display: block; }
+  .ctl-row { gap: 8px; margin-bottom: 14px; }
+  .tags-row { gap: 8px; }
+  .yr-btn, .tag-btn, .yr-all { font-size: 13px; padding: 6px 10px; }
+  .tag-btn .tc { font-size: 11px; }
+  .ctl-count { font-size: 12px; }
+  .wrap { padding: 0 16px 48px; }
+  table, tbody, tbody tr, td { display: block; width: 100%; }
+  thead, thead tr { display: block; }
+  thead th + th { display: none; }
+  thead th { border-bottom: none; }
+  .sort-th { justify-content: flex-start; gap: 8px; padding: 12px 0 8px; font-size: 12px; }
+  tbody tr { padding: 14px 0; }
+  td { padding: 0; }
+  .c-date { width: auto; font-size: 12px; padding: 0 0 4px; }
+  .title-row { gap: 6px; align-items: center; }
+  .art-title { font-size: 17px; line-height: 1.45; flex: 1 0 100%; overflow-wrap: anywhere; }
+  .badge-orig { font-size: 11px; }
+  .tag { font-size: 11px; padding: 2px 7px; }
+  .orig-link a { font-size: 11px; padding: 2px 8px; }
+  .art-digest {
+    font-size: 14px; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  }
+}
 </style>
 </head>
 <body>
@@ -204,7 +256,7 @@ td { padding: 12px 6px; vertical-align: top; }
   </div>
   <div class="sub" style="margin-top:6px;">
     微信公众号文章备份 &middot;
-    总计<strong>260</strong> 篇
+    总计<strong>262</strong> 篇
   </div>
   <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="切换亮色/暗色">
     <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -218,7 +270,9 @@ td { padding: 12px 6px; vertical-align: top; }
       <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input type="text" class="search" id="q" placeholder="搜索标题 / 摘要..." oninput="apply()">
     </div>
+    <button class="filter-btn" id="filterBtn" onclick="toggleFilters()" aria-expanded="false" aria-controls="filters"><span id="filterLabel">筛选</span><span class="arr">▼</span></button>
   </div>
+  <div class="filters" id="filters">
   <div class="ctl-row">
     <button class="yr-all on" id="yrAll" onclick="clearYear(this)">全部年份</button>
     <button class="yr-btn" onclick="filterYear(this,'2026')">2026</button>
@@ -237,17 +291,18 @@ td { padding: 12px 6px; vertical-align: top; }
   </div>
   <div class="tags-row">
     <button class="yr-all on" id="tagAll" onclick="clearTag(this)">全部标签</button>
-    <button class="tag-btn" onclick="filterTag(this,'随笔杂文')">随笔杂文 <span class="tc">135</span></button>
+    <button class="tag-btn" onclick="filterTag(this,'随笔杂文')">随笔杂文 <span class="tc">136</span></button>
     
     <button class="tag-btn" onclick="filterTag(this,'读书笔记')">读书笔记 <span class="tc">17</span></button>
     <button class="tag-btn" onclick="filterTag(this,'建筑设计')">建筑设计 <span class="tc">28</span></button>
-    <button class="tag-btn" onclick="filterTag(this,'城市设计')">城市设计 <span class="tc">15</span></button>
+    <button class="tag-btn" onclick="filterTag(this,'城市设计')">城市设计 <span class="tc">16</span></button>
     <button class="tag-btn" onclick="filterTag(this,'芬兰游记')">芬兰游记 <span class="tc">15</span></button>
     <button class="tag-btn" onclick="filterTag(this,'澳洲游记')">澳洲游记 <span class="tc">6</span></button>
     <button class="tag-btn" onclick="filterTag(this,'美国游记')">美国游记 <span class="tc">6</span></button>
     <button class="tag-btn" onclick="filterTag(this,'西班牙游记')">西班牙游记 <span class="tc">27</span></button>
     <button class="tag-btn" onclick="filterTag(this,'游记')">游记 <span class="tc">7</span></button>
     <button class="tag-btn" onclick="filterTag(this,'其他')">其他 <span class="tc">4</span></button>
+  </div>
   </div>
 </div>
 
@@ -258,7 +313,37 @@ td { padding: 12px 6px; vertical-align: top; }
   <th>文章</th>
 </tr></thead>
 <tbody id="lst">
-<tr data-year="2026" data-tags="随笔杂文" data-title="2025，年终杂记">
+<tr data-year="2026" data-tags="随笔杂文" data-title="对抗熵增的人生维护学">
+  <td class="c-date">2026-12-02</td>
+  <td class="c-main">
+    <div class="title-row"><a class="art-title" href="./对抗熵增的人生维护学/index.html" target="_blank" rel="noopener">对抗熵增的人生维护学</a><span class="badge-orig">原创</span><span class="tag" onclick="filterTag(this,'随笔杂文')">随笔杂文</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/Cso2HOALjGw9XGHEos0YMg" target="_blank" rel="noopener">阅读原文</a></div></div>
+    <div class="art-digest">衰败是常态，熵增是永恒</div>
+  </td>
+</tr><tr data-year="2026" data-tags="随笔杂文" data-title="新生命笔记 ｜隐形劳动">
+  <td class="c-date">2026-11-17</td>
+  <td class="c-main">
+    <div class="title-row"><a class="art-title" href="./新生命笔记__隐形劳动/index.html" target="_blank" rel="noopener">新生命笔记 ｜隐形劳动</a><span class="badge-orig">原创</span><span class="tag" onclick="filterTag(this,'随笔杂文')">随笔杂文</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/q0OlLtF51PsRFxeNByo-Kw" target="_blank" rel="noopener">阅读原文</a></div></div>
+    <div class="art-digest">照顾工作就是这样，当它被及时充分地完成时，就好像什么都没有发生过。</div>
+  </td>
+</tr><tr data-year="2026" data-tags="城市设计" data-title="城市笔记｜关于“社区”的一点理解">
+  <td class="c-date">2026-08-07</td>
+  <td class="c-main">
+    <div class="title-row"><a class="art-title" href="./城市笔记_关于_社区_的一点理解/index.html" target="_blank" rel="noopener">城市笔记｜关于“社区”的一点理解</a><span class="badge-orig">原创</span><span class="tag" onclick="filterTag(this,'城市设计')">城市设计</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/VImvUV349KF1g1HFrxBWaQ" target="_blank" rel="noopener">阅读原文</a></div></div>
+    <div class="art-digest">社工更像是一个发起者，凝聚者，活动由社区居民与商家来提供，是“民间提供，民间享受”的模式。</div>
+  </td>
+</tr><tr data-year="2026" data-tags="随笔杂文" data-title="新生命笔记（1）">
+  <td class="c-date">2026-07-27</td>
+  <td class="c-main">
+    <div class="title-row"><a class="art-title" href="./新生命笔记（1）/index.html" target="_blank" rel="noopener">新生命笔记（1）</a><span class="tag" onclick="filterTag(this,'随笔杂文')">随笔杂文</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/dOhqG4NB2HU1KaxVE4wWxg" target="_blank" rel="noopener">阅读原文</a></div></div>
+    <div class="art-digest">都说“养儿方知父母恩”，在我看来完全不是这样，不是我对于孩子有恩，是这个孩子对我有恩，不是她应该感谢我，是我应该感谢她。她以如此弱小的身躯拯救了我，也解放了我，让我可以站在“大多数”这一边，避免受到很多来自家庭和社会传导的焦虑与敌意</div>
+  </td>
+</tr><tr data-year="2026" data-tags="随笔杂文" data-title="足月小记">
+  <td class="c-date">2026-05-22</td>
+  <td class="c-main">
+    <div class="title-row"><a class="art-title" href="./足月小记/index.html" target="_blank" rel="noopener">足月小记</a><span class="badge-orig">原创</span><span class="tag" onclick="filterTag(this,'随笔杂文')">随笔杂文</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/6r9NfR4p3omTgmOPE53fmg" target="_blank" rel="noopener">阅读原文</a></div></div>
+    <div class="art-digest">一场足以改变我生活的风暴酝酿到了高潮，早知不可逃避，却不知何时来临。而现在自己能做的，就是驻足在这暴风雨前的宁静中，耐心等待。</div>
+  </td>
+</tr><tr data-year="2026" data-tags="随笔杂文" data-title="2025，年终杂记">
   <td class="c-date">2026-01-26</td>
   <td class="c-main">
     <div class="title-row"><a class="art-title" href="./2025_年终杂记/index.html" target="_blank" rel="noopener">2025，年终杂记</a><span class="badge-orig">原创</span><span class="tag" onclick="filterTag(this,'随笔杂文')">随笔杂文</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/XyUjERTfDApIsrUy8QgMNQ" target="_blank" rel="noopener">阅读原文</a></div></div>
@@ -297,7 +382,7 @@ td { padding: 12px 6px; vertical-align: top; }
 </tr><tr data-year="2024" data-tags="其他" data-title="人的本能是自我保护，不愿意承认自己是失败者。当一个人实际驾驭不了某项工作时会觉得是我“不喜欢”。但这只是把外在的挑战转化为了内心的煎熬，并没有让生活更轻松，反而会更折磨人。">
   <td class="c-date">2024-04-21</td>
   <td class="c-main">
-    <div class="title-row"><a class="art-title" href="./人的本能是自我保护_不愿意承认自己是失败者_当一个人实际驾驭不了某项工作时会觉得是我_不喜欢__但这只是把外在的挑战转化为了内心的煎熬_并没有让生活更轻松_反而会更折磨人_/index.html" target="_blank" rel="noopener">人的本能是自我保护，不愿意承认自己是失败者。当一个人实际驾驭不了某项工作时会觉得是我“不喜欢”。但这只是把外在的挑战转化为了内心的煎熬，并没有让生活更轻松，反而会更折磨人。</a><span class="tag" onclick="filterTag(this,'其他')">其他</span></div>
+    <div class="title-row"><a class="art-title" href="./人的本能是自我保护_不愿意承认自己是失败_2024-04-21/index.html" target="_blank" rel="noopener">人的本能是自我保护，不愿意承认自己是失败者。当一个人实际驾驭不了某项工作时会觉得是我“不喜欢”。但这只是把外在的挑战转化为了内心的煎熬，并没有让生活更轻松，反而会更折磨人。</a><span class="tag" onclick="filterTag(this,'其他')">其他</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/2_-8GSuF0Ljcge7jx2EA3A" target="_blank" rel="noopener">阅读原文</a></div></div>
     <div class="art-digest"></div>
   </td>
 </tr><tr data-year="2024" data-tags="随笔杂文" data-title="30岁只是童年的结束">
@@ -429,7 +514,7 @@ td { padding: 12px 6px; vertical-align: top; }
 </tr><tr data-year="2022" data-tags="其他" data-title="一段时间集中关注一个主题，把相关资料联系起来去交叉印证是个挺有意思的事。比如从《王冠》、《女王》开始，到《国王的演讲》到《至暗时刻》，分别从伊丽莎白女王的角度，从乔治六世的角度，从丘吉尔的角度去讲述二战前、中、后期发生在英国的一系列事件。不同演员或者相同演员在不同影视作品中刻画同一历史人物，有共性，也有各自想要侧重的方面。我们正好借此求同存异，建立起更为丰富多元的认知。">
   <td class="c-date">2022-10-16</td>
   <td class="c-main">
-    <div class="title-row"><a class="art-title" href="./一段时间集中关注一个主题_把相关资料联系起来去交叉印证是个挺有意思的事_比如从_王冠___女王_开始_到_国王的演讲_到_至暗时刻__分别从伊丽莎白女王的角度_从乔治六世的角度_从丘吉尔的角度去讲述二/index.html" target="_blank" rel="noopener">一段时间集中关注一个主题，把相关资料联系起来去交叉印证是个挺有意思的事。比如从《王冠》、《女王》开始，到《国王的演讲》到《至暗时刻》，分别从伊丽莎白女王的角度，从乔治六世的角度，从丘吉尔的角度去讲述二战前、中、后期发生在英国的一系列事件。不同演员或者相同演员在不同影视作品中刻画同一历史人物，有共性，也有各自想要侧重的方面。我们正好借此求同存异，建立起更为丰富多元的认知。</a><span class="tag" onclick="filterTag(this,'其他')">其他</span></div>
+    <div class="title-row"><a class="art-title" href="./一段时间集中关注一个主题_把相关资料联系_2022-10-16/index.html" target="_blank" rel="noopener">一段时间集中关注一个主题，把相关资料联系起来去交叉印证是个挺有意思的事。比如从《王冠》、《女王》开始，到《国王的演讲》到《至暗时刻》，分别从伊丽莎白女王的角度，从乔治六世的角度，从丘吉尔的角度去讲述二战前、中、后期发生在英国的一系列事件。不同演员或者相同演员在不同影视作品中刻画同一历史人物，有共性，也有各自想要侧重的方面。我们正好借此求同存异，建立起更为丰富多元的认知。</a><span class="tag" onclick="filterTag(this,'其他')">其他</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/EGhUAPi2UhcwpEjAdznrpg" target="_blank" rel="noopener">阅读原文</a></div></div>
     <div class="art-digest"></div>
   </td>
 </tr><tr data-year="2022" data-tags="随笔杂文" data-title="随笔 ｜从重装win11系统说起">
@@ -587,9 +672,9 @@ td { padding: 12px 6px; vertical-align: top; }
 现阶段觉得人最重要的品质，一是平静，在复杂和混乱中保持内心的宁静和充实；二是勇气，任何时候敢于去尝试和追求，更敢于放弃和止损，而不是仅仅停留在将就和观望中。说起来很简单，要做到太难了。">
   <td class="c-date">2021-10-18</td>
   <td class="c-main">
-    <div class="title-row"><a class="art-title" href="./很喜欢闲的时候做一些梳理_不管别人怎么说_我希望有自己的评价体系_比如排在我心里前两位的中国近代作家是鲁迅和王小波_外国作家是赫尔曼_黑塞和尼采_最美的城市是巴塞罗那和纽约___现阶段觉得人最重要的品/index.html" target="_blank" rel="noopener">很喜欢闲的时候做一些梳理，不管别人怎么说，我希望有自己的评价体系。比如排在我心里前两位的中国近代作家是鲁迅和王小波，外国作家是赫尔曼.黑塞和尼采，最美的城市是巴塞罗那和纽约。
+    <div class="title-row"><a class="art-title" href="./很喜欢闲的时候做一些梳理_不管别人怎么说_2021-10-18/index.html" target="_blank" rel="noopener">很喜欢闲的时候做一些梳理，不管别人怎么说，我希望有自己的评价体系。比如排在我心里前两位的中国近代作家是鲁迅和王小波，外国作家是赫尔曼.黑塞和尼采，最美的城市是巴塞罗那和纽约。
 
-现阶段觉得人最重要的品质，一是平静，在复杂和混乱中保持内心的宁静和充实；二是勇气，任何时候敢于去尝试和追求，更敢于放弃和止损，而不是仅仅停留在将就和观望中。说起来很简单，要做到太难了。</a><span class="tag" onclick="filterTag(this,'其他')">其他</span></div>
+现阶段觉得人最重要的品质，一是平静，在复杂和混乱中保持内心的宁静和充实；二是勇气，任何时候敢于去尝试和追求，更敢于放弃和止损，而不是仅仅停留在将就和观望中。说起来很简单，要做到太难了。</a><span class="tag" onclick="filterTag(this,'其他')">其他</span><div class="orig-link"><a href="https://mp.weixin.qq.com/s/LiIhhcyxt_v6dA9_JT2kKg" target="_blank" rel="noopener">阅读原文</a></div></div>
     <div class="art-digest"></div>
   </td>
 </tr><tr data-year="2021" data-tags="建筑设计" data-title="设计札记（7）| 渡过漫长的困难时光">
@@ -1824,7 +1909,17 @@ td { padding: 12px 6px; vertical-align: top; }
 </div>
 
 <script>
-let curYear = '', curTag = '';
+let curYear = '', curTag = '', lastKey = '|';
+const ctl = document.querySelector('.ctl');
+const isMobile = () => window.matchMedia('(max-width: 680px)').matches;
+
+function toggleFilters(open) {
+  const on = ctl.classList.toggle('open', open);
+  document.getElementById('filterBtn').setAttribute('aria-expanded', on);
+}
+document.addEventListener('click', e => { if (!ctl.contains(e.target)) toggleFilters(false); });
+document.addEventListener('touchmove', e => { if (!ctl.contains(e.target)) toggleFilters(false); }, { passive: true });
+
 
 function filterYear(btn, y) {
   document.querySelectorAll('.yr-btn').forEach(b => b.classList.remove('on'));
@@ -1868,7 +1963,7 @@ function filterTag(btn, t) {
   } else {
     curTag = t;
     document.querySelectorAll('.tag-btn').forEach(b => {
-      if (b.textContent.trim().startsWith(t)) { b.classList.add('on'); }
+      if (b.firstChild.textContent.trim() === t) { b.classList.add('on'); }
       else { b.classList.remove('on'); }
     });
   }
@@ -1912,7 +2007,15 @@ function apply() {
     if (mY && mT && mQ) { r.classList.remove('hidden'); n++; }
     else { r.classList.add('hidden'); }
   });
-  document.getElementById('cnt').textContent = n + ' / 260';
+  document.getElementById('cnt').textContent = n + ' / 262';
+  document.getElementById('filterLabel').textContent = [curYear, curTag].filter(Boolean).join(' · ') || '筛选';
+  document.getElementById('filterBtn').classList.toggle('active', !!(curYear || curTag));
+  const key = curYear + '|' + curTag;
+  if (key !== lastKey && isMobile()) {
+    const top = document.querySelector('.hdr').offsetHeight;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
+  }
+  lastKey = key;
 }
 apply();
 </script>
